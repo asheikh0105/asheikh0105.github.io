@@ -121,19 +121,11 @@ const designRank = (d) => {
   return i === -1 ? DESIGN_ORDER.length : i
 }
 
-// Per-design thumbnail tweaks. thumbZoom < 1 zooms the bubble picture out
-// (whole picture, scaled, on white) instead of cropping it to fill.
-// Bubble only: the picture shown on the design's own page is never scaled.
-const DESIGN_TWEAKS = {
-  'wheel-and-tire-assembly': { thumbZoom: 0.95 },
-  'electronics-mounting-rack': { thumbZoom: 0.95 },
-  'helmet-holder': { thumbZoom: 0.975 },
-  'linear-actuator-steering-mechanism': { thumbZoom: 0.975 },
-}
-
+// Menu pictures come from scripts/design_thumbs.py: trimmed renders on white,
+// shown whole (thumbZoom = contain) so no tile shape can crop the model.
 const designs = [...harvestedDesigns, ...newDesigns]
   .map(withMedia)
-  .map((d) => ({ ...d, ...DESIGN_TWEAKS[d.slug] }))
+  .map((d) => ({ ...d, thumb: `/design-thumbs/${d.slug}.jpg`, thumbZoom: 1 }))
   .sort((a, b) => designRank(a) - designRank(b)) // stable
 
 // About Me: photos come from photo_vid_uploads/about/ (aamirPicture = thumbnail,
