@@ -60,7 +60,7 @@ function Icon({ name }) {
   )
 }
 
-export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, index = 0, large = false, scale = RING_SCALE, thumbZoom, thumbScale, boxPx, dark = false }) {
+export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, index = 0, large = false, scale = RING_SCALE, thumbZoom, thumbScale, boxPx, dark = false, small = false }) {
   const size = sizeFor(scale)
   // boxPx = explicit picture size in px (the tall About Me bubble)
   const width = boxPx ? `${boxPx.w}px` : `calc(${size} * ${RECT_W})`
@@ -99,7 +99,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
         </span>
         <span
           className={`absolute left-1/2 top-full mt-3 line-clamp-2 w-max -translate-x-1/2 pb-1 text-center font-mono leading-snug transition-colors duration-1000 ${dark ? 'text-slate-100' : 'text-slate-800'} ${
-            large ? 'max-w-[16rem] text-lg' : 'max-w-[13rem] text-sm'
+            small ? '!mt-2 max-w-[10.5rem] text-xs' : large ? 'max-w-[16rem] text-lg' : 'max-w-[13rem] text-sm'
           }`}
         >
           {label}
@@ -115,7 +115,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
 // the opposite side.
 // ---------------------------------------------------------------------------
 const PANEL =
-  'pointer-events-auto fixed top-[11%] bottom-[34%] w-[28vw] min-w-[260px] overflow-y-auto rounded-md border border-rule bg-paper/92 p-6'
+  'pointer-events-auto fixed top-[15%] bottom-[34%] w-[28%] overflow-y-auto rounded-md border border-rule bg-paper/92 p-6'
 
 // "Get In Touch" row on the About page: GitHub, LinkedIn, and an email button whose
 // pop-up lists both addresses. The pop-up is portaled (the text panel clips overflow).
@@ -269,7 +269,7 @@ function LinkCard({ link }) {
 }
 
 export function TextPanel({ item, side, onNavigate }) {
-  const place = side === 'left' ? 'left-[2.5vw] flank-in-left' : 'right-[2.5vw] flank-in-right'
+  const place = side === 'left' ? 'left-[2.5%] flank-in-left' : 'right-[2.5%] flank-in-right'
   const body = (
     <>
       <h2 className="border-b border-ink pb-3 text-2xl font-semibold text-ink">{item.title}</h2>
@@ -447,7 +447,7 @@ function PortraitPanel({ src, className }) {
 }
 
 export function ImagePanel({ item, side }) {
-  const place = side === 'left' ? 'left-[2.5vw] flank-in-left' : 'right-[2.5vw] flank-in-right'
+  const place = side === 'left' ? 'left-[2.5%] flank-in-left' : 'right-[2.5%] flank-in-right'
   const videos = item.videos ?? []
   const carousel = hasPhotoCarousel(item)
   const portrait = hasPortrait(item)
@@ -460,8 +460,8 @@ export function ImagePanel({ item, side }) {
           <video src={videos[0]} controls playsInline preload="metadata" className="h-full w-full rounded-md bg-black" />
         </aside>
         {carousel && (
-          <div className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28vw] min-w-[260px] justify-center ${place}`}>
-            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-md border border-rule bg-paper/92 p-3">
+          <div className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28%] justify-center ${place}`}>
+            <div className="pointer-events-auto w-[57%] rounded-md border border-rule bg-paper/92 p-3">
               <div className="aspect-video w-full">
                 <Carousel key={item.slug} images={item.images} />
               </div>
@@ -482,8 +482,8 @@ export function ImagePanel({ item, side }) {
       {videos.slice(0, 1).map((src) =>
         carousel ? (
           // Small video panel centred under the photo panel (same column as PANEL).
-          <div key={src} className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28vw] min-w-[260px] justify-center ${place}`}>
-            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-md border border-rule bg-paper/92 p-3">
+          <div key={src} className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28%] justify-center ${place}`}>
+            <div className="pointer-events-auto w-[57%] rounded-md border border-rule bg-paper/92 p-3">
               <video src={src} controls playsInline preload="metadata" className="aspect-video w-full rounded-md bg-black" />
             </div>
           </div>

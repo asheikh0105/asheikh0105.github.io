@@ -80,17 +80,13 @@ const silver = { color: '#eef2f7', metalness: 0.75, roughness: 0.3 }
 const linkMat = { color: '#2457b8', metalness: 0.15, roughness: 0.6 }
 const baseMat = { color: '#2b3f5c', metalness: 0.45, roughness: 0.5 }
 
-// Top margin of the page title ("md:top-12" / "top-6" in App.v2.jsx), in px.
-const titleTopMargin = () => (window.matchMedia('(min-width: 768px)').matches ? 48 : 24)
-
 // Lowers/raises BASE so the base's lowest screen pixel sits one title-margin
 // above the bottom of the page. The camera looks straight down -Z, so a point
 // at depth z lands at NDC y = (y - camY) / ((camZ - z) * tan(fov / 2)).
-function placeBase(height) {
-  const margin = height < 420 ? 8 : titleTopMargin()
+function placeBase(height, margin, camZ) {
   const ndcY = -(1 - (2 * margin) / height)
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2))
-  const [, camY, camZ] = CAMERA.position
+  const camY = CAMERA.position[1]
   BASE.y = camY + ndcY * (camZ - PLINTH_RADIUS) * tanHalf
 }
 
@@ -480,7 +476,7 @@ function DiscoBall({ active }) {
   )
 }
 
-function ArmRig({ paused, pointer, dancing, fullReach }) {
+function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
   const yawRef = useRef()
   const j1 = useRef()
   const j2 = useRef()
@@ -515,7 +511,7 @@ function ArmRig({ paused, pointer, dancing, fullReach }) {
   }, [])
 
   useFrame(({ camera, size }, dt) => {
-    placeBase(size.height)
+    placeBase(size.height, margin, camera.position.z)
     groupRef.current.position.copy(BASE)
     if (paused) return
     const step = Math.min(dt, 0.05)
@@ -698,7 +694,7 @@ function ArmRig({ paused, pointer, dancing, fullReach }) {
   )
 }
 
-export default function Arm({ paused = false, dancing = false, fullReach = false }) {
+export default function Arm({ paused = false, dancing = false, fullReach = false, zoom = ARM_SCALE, margin = 48 }) {
   // Normalised cursor position (-1..1); a ref so mouse moves never re-render React.
   const pointer = useRef({ x: 0, y: 0, seen: false, lastMove: 0, clicks: 0 })
 
@@ -731,7 +727,9 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
       dpr={[1, 2]}
       shadows
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-      camera={CAMERA}
+      camera={{ ...CAMERA, position: [0, CAMERA.position[1], 12.5 / zoom] }}
+      // measure layout size, not the CSS-scaled size of the stage around it
+      resize={{ offsetSize: true }}
     >
       <Stage dark={dancing} />
       <Environment resolution={256}>
@@ -744,7 +742,7 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
         <Lightformer form="rect" target intensity={0.9} position={[0, -6, 3]} scale={[20, 6, 1]} />
         <Lightformer form="rect" target intensity={1.0} position={[0, 3, -9]} scale={[18, 8, 1]} />
       </Environment>
-      <ArmRig paused={paused} pointer={pointer} dancing={dancing} fullReach={fullReach} />
+      <ArmRig paused={paused} pointer={pointer} dancing={dancing} fullReach={fullReach} margin={margin} />
       <DiscoBall active={dancing} />
     </Canvas>
   )

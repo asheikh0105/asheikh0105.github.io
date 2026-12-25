@@ -7,7 +7,7 @@
 // Bubble box = RECT_W x RECT_H of the nominal size (see sizeFor in Bubbles).
 export const RECT_W = 1.25
 export const RECT_H = 0.9
-const nominalPx = (scale, W, H) => Math.min(128 * scale, Math.max(84 * scale, 0.12 * Math.min(W, H) * scale))
+export const nominalPx = (scale, W, H) => Math.min(128 * scale, Math.max(84 * scale, 0.12 * Math.min(W, H) * scale))
 
 const EDGE = 8 // min distance from the window edge (px)
 const GAP = 4 // min gap between bubbles (px)
