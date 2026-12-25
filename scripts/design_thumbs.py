@@ -1,4 +1,4 @@
-"""Menu thumbnails for Designs: white background, model trimmed with an even margin.
+"""Design pictures (menu thumbnails and page images): white background, model trimmed with an even margin.
 Run after build-media.mjs:  python scripts/design_thumbs.py"""
 import json
 import os
@@ -17,8 +17,13 @@ def near(a, b, limit):
     return all(abs(x - y) <= limit for x, y in zip(a, b))
 
 
+pictures = []
 for slug in slugs:
-    im = Image.open('public' + media[slug]['thumb']).convert('RGB')
+    pictures.append((media[slug]['thumb'], slug))
+    pictures += [(url, f'{slug}-{i}') for i, url in enumerate(media[slug]['images'])]
+
+for url, name in pictures:
+    im = Image.open('public' + url).convert('RGB')
     w, h = im.size
     px = im.load()
     # Flood the background from the border: small steps follow soft gradients,
@@ -43,5 +48,5 @@ for slug in slugs:
     pad = round(max(im.size) * 0.05)
     out = Image.new('RGB', (im.width + 2 * pad, im.height + 2 * pad), 'white')
     out.paste(im, (pad, pad))
-    out.save(f'public/design-thumbs/{slug}.jpg', quality=92)
-    print(slug, out.size)
+    out.save(f'public/design-thumbs/{name}.jpg', quality=92)
+    print(name, out.size)

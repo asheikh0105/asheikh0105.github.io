@@ -121,11 +121,16 @@ const designRank = (d) => {
   return i === -1 ? DESIGN_ORDER.length : i
 }
 
-// Menu pictures come from scripts/design_thumbs.py: trimmed renders on white,
+// Menu and page pictures come from scripts/design_thumbs.py: trimmed renders on white,
 // shown whole (thumbZoom = contain) so no tile shape can crop the model.
 const designs = [...harvestedDesigns, ...newDesigns]
   .map(withMedia)
-  .map((d) => ({ ...d, thumb: `/design-thumbs/${d.slug}.jpg`, thumbZoom: 1 }))
+  .map((d) => ({
+    ...d,
+    thumb: `/design-thumbs/${d.slug}.jpg`,
+    thumbZoom: 1,
+    images: (media[d.slug]?.images ?? []).map((_, i) => `/design-thumbs/${d.slug}-${i}.jpg`),
+  }))
   .sort((a, b) => designRank(a) - designRank(b)) // stable
 
 // About Me: photos come from photo_vid_uploads/about/ (aamirPicture = thumbnail,
