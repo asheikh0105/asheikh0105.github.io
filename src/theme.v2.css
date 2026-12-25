@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* Drafting-sheet palette: paper, ink, blueprint blue. */
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-paper: #f7f9fb;
+  --color-ink: #13243a;
+  --color-blue: #2457b8;
+  --color-rule: #b4c3d8;
+}
+
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 3px; }
+
+/* Faint drafting grid behind the arm. */
+.grid-paper {
+  background-image: radial-gradient(#c3d0e2 1px, transparent 1.4px);
+  background-size: 24px 24px;
+}
+
+/* Narrow screens: the side panels stack in one scrolling column. */
+.stack aside,
+.stack > div {
+  position: static !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin-bottom: 12px;
+}
+.stack > div > div { width: 100% !important; min-width: 0 !important; }
+.stack aside.media-panel { height: 72vw; max-height: 60vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-in, .flank-in-left, .flank-in-right { animation: none !important; }
+}

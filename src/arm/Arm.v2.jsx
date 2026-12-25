@@ -75,10 +75,10 @@ const damp = THREE.MathUtils.damp
 
 // Satin aluminum: metallic sheen, but rough/diffuse enough that it never goes
 // black or mirror-bright as the arm turns.
-const silver = { color: '#e4e9ef', metalness: 0.75, roughness: 0.3 }
+const silver = { color: '#eef2f7', metalness: 0.75, roughness: 0.3 }
 // Links: darker anodized blue-grey so the aluminum joints read as separate parts.
-const linkMat = { color: '#62748f', metalness: 0.5, roughness: 0.42 }
-const baseMat = { color: '#3a465c', metalness: 0.45, roughness: 0.5 }
+const linkMat = { color: '#2457b8', metalness: 0.15, roughness: 0.6 }
+const baseMat = { color: '#2b3f5c', metalness: 0.45, roughness: 0.5 }
 
 // Top margin of the page title ("md:top-12" / "top-6" in App.v2.jsx), in px.
 const titleTopMargin = () => (window.matchMedia('(min-width: 768px)').matches ? 48 : 24)
@@ -87,7 +87,7 @@ const titleTopMargin = () => (window.matchMedia('(min-width: 768px)').matches ? 
 // above the bottom of the page. The camera looks straight down -Z, so a point
 // at depth z lands at NDC y = (y - camY) / ((camZ - z) * tan(fov / 2)).
 function placeBase(height) {
-  const margin = titleTopMargin()
+  const margin = height < 420 ? 8 : titleTopMargin()
   const ndcY = -(1 - (2 * margin) / height)
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2))
   const [, camY, camZ] = CAMERA.position
@@ -327,23 +327,24 @@ function BasePedestal({ yawRef, children }) {
 
 // Studio lighting + background. Dance mode "turns out the lights": the white page
 // and the studio lights fade to a dark navy (not black); the disco lights stay as is.
-const WHITE = new THREE.Color('#ffffff')
+const WHITE = new THREE.Color('#f7f9fb')
 const NIGHT = new THREE.Color('#1a1e2a')
 function Stage({ dark }) {
   const hemi = useRef()
   const sun = useRef()
   const k = useRef(0)
+  const night = useRef(new THREE.Color())
   useFrame(({ scene }, dt) => {
     k.current = damp(k.current, dark ? 1 : 0, 2, Math.min(dt, 0.05))
     const v = k.current
-    if (scene.background?.isColor) scene.background.lerpColors(WHITE, NIGHT, v)
+    // Transparent by day (the page's grid shows through), solid navy at night.
+    scene.background = v > 0.01 ? night.current.lerpColors(WHITE, NIGHT, v) : null
     hemi.current.intensity = 0.7 + (0.14 - 0.7) * v
     sun.current.intensity = 1.4 + (0.3 - 1.4) * v
     scene.environmentIntensity = 1 + (0.18 - 1) * v
   })
   return (
     <>
-      <color attach="background" args={['#ffffff']} />
       <hemisphereLight ref={hemi} args={['#ffffff', '#cfd6e0', 0.7]} />
       <directionalLight ref={sun} position={[4, 7, 6]} intensity={1.4} castShadow shadow-mapSize={[2048, 2048]} />
     </>
@@ -493,6 +494,25 @@ function ArmRig({ paused, pointer, dancing, fullReach }) {
   const danceTip = useRef(new THREE.Vector3())
 
   const groupRef = useRef()
+
+  // Ink outlines on every part, so the arm reads like a technical drawing.
+  useEffect(() => {
+    const ink = new THREE.LineBasicMaterial({ color: '#13243a' })
+    const lines = []
+    groupRef.current.traverse((o) => {
+      // skip the contact-shadow planes
+      if (!o.isMesh || !o.material?.isMeshStandardMaterial) return
+      lines.push([o, new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), ink)])
+    })
+    lines.forEach(([mesh, line]) => mesh.add(line))
+    return () => {
+      lines.forEach(([mesh, line]) => {
+        mesh.remove(line)
+        line.geometry.dispose()
+      })
+      ink.dispose()
+    }
+  }, [])
 
   useFrame(({ camera, size }, dt) => {
     placeBase(size.height)
@@ -685,8 +705,10 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
   // The canvas sits under the page UI, so listen on the window.
   useEffect(() => {
     const onMove = (e) => {
-      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1
-      pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1)
+      const r = document.querySelector('canvas')?.getBoundingClientRect()
+      if (!r?.width) return
+      pointer.current.x = ((e.clientX - r.left) / r.width) * 2 - 1
+      pointer.current.y = -(((e.clientY - r.top) / r.height) * 2 - 1)
       pointer.current.seen = true
       pointer.current.lastMove = performance.now()
     }
@@ -695,9 +717,11 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerdown', onClick)
+    window.addEventListener('pointerdown', onMove)
     return () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onClick)
+      window.removeEventListener('pointerdown', onMove)
     }
   }, [])
 
@@ -706,7 +730,7 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
       className="!absolute inset-0"
       dpr={[1, 2]}
       shadows
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       camera={CAMERA}
     >
       <Stage dark={dancing} />

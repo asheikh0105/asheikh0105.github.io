@@ -89,6 +89,8 @@ function App() {
 
   let bubbles
   let panels = null
+  // Phones and split screen: the arc can't fit, so tiles go in a list above the arm.
+  const narrow = win.w < 900 || win.w < win.h
 
   if (view.name === 'home') {
     const home = homeLayout(win.w, win.h)
@@ -183,17 +185,31 @@ function App() {
   const danceMid = danceTop + danceSpan / 2
 
   return (
-    <div className={`relative min-h-screen w-screen transition-colors duration-1000 ${dancing ? 'bg-[#1a1e2a]' : 'bg-white'}`}>
-      <div className="fixed inset-0 z-0 overflow-hidden">
+    <div className={`relative min-h-screen w-screen transition-colors duration-1000 ${dancing ? 'bg-[#1a1e2a]' : 'bg-paper'}`}>
+      {!dancing && <div className="grid-paper pointer-events-none fixed inset-0" />}
+
+      <div className={`fixed z-0 overflow-hidden ${narrow ? `inset-x-0 bottom-0 ${view.name === 'detail' ? 'h-[20dvh]' : 'h-[34dvh]'}` : 'inset-0'}`}>
         <Arm dancing={dancing} fullReach={overDance && view.name === 'home'} />
       </div>
 
       {dancing && <div className="disco-wash pointer-events-none fixed inset-0 z-[1]" />}
 
-      <div className="pointer-events-none fixed inset-0 z-10">
+      {narrow && (
+        <NarrowPage
+          view={view}
+          setView={setView}
+          openDetail={openDetail}
+          openLinked={openLinked}
+          dancing={dancing}
+          setDancing={setDancing}
+          leaveHome={leaveHome}
+        />
+      )}
+
+      {!narrow && <div className="pointer-events-none fixed inset-0 z-10">
         <header className="pointer-events-auto fixed left-6 top-6 md:left-12 md:top-12">
-          <h1 className={`text-2xl font-semibold tracking-tight transition-colors duration-1000 md:text-3xl ${dancing ? 'text-slate-100' : 'text-slate-900'}`}>Aamir Sheikh</h1>
-          <p className={`mt-1 text-sm transition-colors duration-1000 md:text-base ${dancing ? 'text-slate-300' : 'text-slate-600'}`}>Mechanical Engineering · Robotics</p>
+          <h1 className={`font-mono text-2xl font-medium tracking-tight transition-colors duration-1000 md:text-3xl ${dancing ? 'text-slate-100' : 'text-ink'}`}>Aamir Sheikh</h1>
+          <p className={`mt-1 text-sm transition-colors duration-1000 md:text-base ${dancing ? 'text-slate-300' : 'text-slate-600'}`}>Mechanical engineering and robotics, Boston University</p>
         </header>
 
         <div key={viewKey} className="absolute inset-0">
@@ -212,10 +228,10 @@ function App() {
             // span from the bottom of the About Me caption text to the base's bottom edge;
             // its height is half that span.
             style={{ top: danceMid - danceHeight / 2, height: danceHeight }}
-            className={`pointer-events-auto fixed left-[66%] flex w-[9.25rem] -translate-x-1/2 flex-col items-center justify-center gap-2 rounded-3xl px-3 text-center text-sm font-medium shadow-lg ring-2 transition duration-500 hover:scale-105 ${
+            className={`pointer-events-auto fixed left-[66%] flex w-[9.25rem] -translate-x-1/2 flex-col items-center justify-center gap-2 rounded-md border px-3 text-center font-mono text-sm transition duration-500 ${
               dancing
-                ? 'bg-white/10 text-white shadow-black/40 ring-white/30 hover:bg-white/20'
-                : 'bg-white text-slate-800 shadow-slate-400/50 ring-white hover:bg-slate-50'
+                ? 'border-white/40 bg-white/10 text-white hover:bg-white/20'
+                : 'border-ink/40 bg-white text-ink hover:border-blue'
             }`}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -224,6 +240,81 @@ function App() {
             </svg>
             {dancing ? 'Stop dancing' : 'Dance mode'}
           </button>
+        )}
+      </div>}
+    </div>
+  )
+}
+
+const TILE = 'flex flex-col overflow-hidden rounded-md border border-ink/40 bg-white text-left font-mono text-xs leading-snug text-ink'
+const NAV = 'rounded-md border border-ink/40 bg-white px-4 py-2 font-mono text-sm text-ink'
+
+function Tile({ label, thumb, zoom, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className={TILE}>
+      {thumb && <img src={thumb} alt="" className={`aspect-[4/3] w-full ${zoom ? 'object-contain' : 'object-cover'}`} />}
+      <span className="w-full border-t border-ink/20 p-2">{label}</span>
+    </button>
+  )
+}
+
+function NarrowPage({ view, setView, openDetail, openLinked, dancing, setDancing, leaveHome }) {
+  const title = dancing ? 'text-slate-100' : 'text-ink'
+  return (
+    <div className={`fixed inset-x-0 top-0 z-10 flex flex-col ${view.name === 'detail' ? 'bottom-[20dvh]' : 'bottom-[34dvh]'}`}>
+      <header className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
+        <div>
+          <h1 className={`font-mono text-xl font-medium ${title}`}>Aamir Sheikh</h1>
+          <p className={`text-xs ${title}`}>Mechanical engineering and robotics, Boston University</p>
+        </div>
+        {view.name !== 'home' && (
+          <button type="button" className={NAV} onClick={() => setView(view.name === 'detail' ? view.returnTo : HOME)}>
+            Back
+          </button>
+        )}
+      </header>
+      <div key={`${view.name}-${view.section ?? ''}-${view.item?.slug ?? ''}`} className="min-h-0 flex-1 overflow-y-auto border-y border-rule bg-paper/90 p-4">
+        {view.name === 'home' && (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {homeBubbles.map((b) => (
+                <Tile
+                  key={b.key}
+                  label={b.label}
+                  thumb={b.thumb}
+                  zoom={b.thumbZoom}
+                  onClick={() => {
+                    if (b.kind === 'ring') {
+                      leaveHome()
+                      setView({ name: 'ring', section: b.key, page: 0 })
+                    } else openDetail(terminals[b.key], { x: 0 }, HOME)
+                  }}
+                />
+              ))}
+            </div>
+            <button type="button" className={`mt-3 w-full ${NAV}`} aria-pressed={dancing} onClick={() => setDancing((d) => !d)}>
+              {dancing ? 'Stop dancing' : 'Dance mode'}
+            </button>
+          </>
+        )}
+        {view.name === 'ring' && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {sections[view.section].map((item) => (
+              <Tile
+                key={item.slug}
+                label={item.title}
+                thumb={item.thumb ?? item.images[0]}
+                zoom={item.thumbZoom}
+                onClick={() => openDetail(item, { x: 0 }, view)}
+              />
+            ))}
+          </div>
+        )}
+        {view.name === 'detail' && (
+          <div className="stack">
+            <TextPanel item={view.item} side="left" onNavigate={openLinked} />
+            <ImagePanel item={view.item} side="right" />
+          </div>
         )}
       </div>
     </div>

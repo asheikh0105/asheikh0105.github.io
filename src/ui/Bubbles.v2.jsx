@@ -67,10 +67,10 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
   const height = boxPx ? `${boxPx.h}px` : `calc(${size} * ${RECT_H})`
   const face =
     tone === 'action'
-      ? 'bg-slate-900 text-white'
+      ? 'bg-ink text-white'
       : (thumbZoom || thumbScale) && thumb
         ? 'bg-white text-slate-700'
-        : 'bg-gradient-to-br from-slate-200 to-slate-400 text-slate-700'
+        : 'bg-white text-ink'
 
   return (
     <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
@@ -82,7 +82,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
       >
         <span
           style={{ width, height }}
-          className={`flex items-center justify-center overflow-hidden rounded-3xl shadow-lg shadow-slate-400/50 ring-2 ring-white transition duration-200 group-hover:scale-105 group-hover:shadow-xl ${face}`}
+          className={`flex items-center justify-center overflow-hidden rounded-md border border-ink/40 transition duration-200 group-hover:scale-105 group-hover:border-blue ${face}`}
         >
           {thumb ? (
             <img
@@ -98,8 +98,8 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
           )}
         </span>
         <span
-          className={`absolute left-1/2 top-full mt-3 line-clamp-2 w-max -translate-x-1/2 pb-1 text-center font-medium leading-snug transition-colors duration-1000 ${dark ? 'text-slate-100' : 'text-slate-800'} ${
-            large ? 'max-w-[16rem] text-xl' : 'max-w-[13rem] text-base'
+          className={`absolute left-1/2 top-full mt-3 line-clamp-2 w-max -translate-x-1/2 pb-1 text-center font-mono leading-snug transition-colors duration-1000 ${dark ? 'text-slate-100' : 'text-slate-800'} ${
+            large ? 'max-w-[16rem] text-lg' : 'max-w-[13rem] text-sm'
           }`}
         >
           {label}
@@ -115,7 +115,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
 // the opposite side.
 // ---------------------------------------------------------------------------
 const PANEL =
-  'pointer-events-auto fixed top-[11%] bottom-[34%] w-[28vw] min-w-[260px] overflow-y-auto rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-xl shadow-slate-400/30 backdrop-blur-md'
+  'pointer-events-auto fixed top-[11%] bottom-[34%] w-[28vw] min-w-[260px] overflow-y-auto rounded-md border border-rule bg-paper/92 p-6'
 
 // "Get In Touch" row on the About page: GitHub, LinkedIn, and an email button whose
 // pop-up lists both addresses. The pop-up is portaled (the text panel clips overflow).
@@ -128,7 +128,7 @@ const EMAILS = [
   { label: 'University', address: 'aasheikh@bu.edu' },
 ]
 const ICON_BTN =
-  'flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-md transition hover:scale-105 hover:bg-slate-700'
+  'flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white shadow-md transition hover:scale-105 hover:bg-blue'
 
 function EmailButton() {
   const [anchor, setAnchor] = useState(null) // button rect while the pop-up is open
@@ -163,14 +163,14 @@ function EmailButton() {
         createPortal(
           <div className="pointer-events-auto fixed inset-0 z-50" onClick={() => setAnchor(null)}>
             <div
-              className="absolute w-max -translate-x-1/2 -translate-y-full rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-xl shadow-slate-400/40"
+              className="absolute w-max -translate-x-1/2 -translate-y-full rounded-md border border-rule bg-white p-4 text-sm shadow-xl shadow-slate-400/40"
               style={{ left: anchor.left + anchor.width / 2, top: anchor.top - 10 }}
               onClick={(e) => e.stopPropagation()}
             >
               {EMAILS.map((m) => (
                 <p key={m.address} className="py-1">
                   <span className="block text-xs text-slate-500">{m.label}</span>
-                  <a href={`mailto:${m.address}`} className="font-medium text-slate-900 underline-offset-2 hover:underline">
+                  <a href={`mailto:${m.address}`} className="font-medium text-ink underline-offset-2 hover:underline">
                     {m.address}
                   </a>
                 </p>
@@ -185,8 +185,8 @@ function EmailButton() {
 
 function GetInTouch() {
   return (
-    <div className="mt-4 shrink-0 border-t border-slate-200 pt-4">
-      <h3 className="text-base font-semibold text-slate-900">Get In Touch</h3>
+    <div className="mt-4 shrink-0 border-t border-rule pt-4">
+      <h3 className="text-base font-semibold text-ink">Get In Touch</h3>
       <div className="mt-3 flex items-center gap-3">
         <a href={LINKS.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub" className={ICON_BTN}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -212,7 +212,7 @@ function Para({ text, onNavigate }) {
       {text.split(/(\*\*.+?\*\*|\[\[.+?\]\])/).map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
-            <strong key={i} className="font-semibold text-slate-900">
+            <strong key={i} className="font-semibold text-ink">
               {part.slice(2, -2)}
             </strong>
           )
@@ -224,7 +224,7 @@ function Para({ text, onNavigate }) {
               key={i}
               type="button"
               onClick={() => onNavigate?.(slug)}
-              className="font-medium text-slate-900 underline decoration-slate-400 underline-offset-2 transition hover:decoration-slate-900"
+              className="font-medium text-ink underline decoration-slate-400 underline-offset-2 transition hover:decoration-slate-900"
             >
               {label}
             </button>
@@ -246,9 +246,9 @@ function LinkCard({ link }) {
       href={link.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-4 flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:scale-[1.02] hover:shadow-md"
+      className="mt-4 flex shrink-0 items-center gap-3 rounded-md border border-rule bg-white p-3 shadow-sm transition hover:scale-[1.02] hover:shadow-md"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-ink text-white">
         {link.kind === 'github' ? (
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
             <path d={GITHUB_PATH} />
@@ -261,7 +261,7 @@ function LinkCard({ link }) {
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-slate-900">{link.title}</span>
+        <span className="block text-sm font-semibold text-ink">{link.title}</span>
         <span className="block truncate text-xs text-slate-500">{link.sub}</span>
       </span>
     </a>
@@ -272,7 +272,7 @@ export function TextPanel({ item, side, onNavigate }) {
   const place = side === 'left' ? 'left-[2.5vw] flank-in-left' : 'right-[2.5vw] flank-in-right'
   const body = (
     <>
-      <h2 className="text-2xl font-semibold text-slate-900">{item.title}</h2>
+      <h2 className="border-b border-ink pb-3 text-2xl font-semibold text-ink">{item.title}</h2>
       {item.subtitle && <p className="mt-2 text-base text-slate-600">{item.subtitle}</p>}
       {item.date && <p className="mt-1 text-sm text-slate-500">{item.date}</p>}
       <div className="mt-5 space-y-4 text-sm leading-relaxed text-slate-700">
@@ -343,7 +343,7 @@ function Lightbox({ images, start, onClose }) {
       <img
         src={images[i]}
         alt=""
-        className="max-h-[92vh] max-w-[92vw] rounded-xl bg-white object-contain shadow-2xl"
+        className="max-h-[92vh] max-w-[92vw] rounded-sm bg-white object-contain shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       />
       <button
@@ -405,7 +405,7 @@ function Carousel({ images }) {
   const shown = n > 1 ? pos : 0
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="relative h-full w-full overflow-hidden rounded-md border border-rule bg-white">
       <div
         className="flex h-full"
         style={{
@@ -439,8 +439,8 @@ function Carousel({ images }) {
 function PortraitPanel({ src, className }) {
   const [zoomed, setZoomed] = useState(false)
   return (
-    <aside className={`${PANEL} ${className} !overflow-hidden !p-3`}>
-      <img src={src} alt="" className="h-full w-full cursor-zoom-in rounded-2xl bg-white object-contain" onClick={() => setZoomed(true)} />
+    <aside className={`media-panel ${PANEL} ${className} !overflow-hidden !p-3`}>
+      <img src={src} alt="" className="h-full w-full cursor-zoom-in rounded-md bg-white object-contain" onClick={() => setZoomed(true)} />
       {zoomed && <Lightbox images={[src]} start={0} onClose={() => setZoomed(false)} />}
     </aside>
   )
@@ -456,12 +456,12 @@ export function ImagePanel({ item, side }) {
     // Video is the big panel; the photos are a small reference carousel under it.
     return (
       <>
-        <aside className={`${PANEL} ${place} !overflow-hidden !p-3`}>
-          <video src={videos[0]} controls playsInline preload="metadata" className="h-full w-full rounded-2xl bg-black" />
+        <aside className={`media-panel ${PANEL} ${place} !overflow-hidden !p-3`}>
+          <video src={videos[0]} controls playsInline preload="metadata" className="h-full w-full rounded-md bg-black" />
         </aside>
         {carousel && (
           <div className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28vw] min-w-[260px] justify-center ${place}`}>
-            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-3xl border border-slate-200 bg-white/80 p-3 shadow-xl shadow-slate-400/30 backdrop-blur-md">
+            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-md border border-rule bg-paper/92 p-3">
               <div className="aspect-video w-full">
                 <Carousel key={item.slug} images={item.images} />
               </div>
@@ -475,7 +475,7 @@ export function ImagePanel({ item, side }) {
     <>
       {portrait && <PortraitPanel src={item.portrait} className={`${place} !bottom-[63%]`} />}
       {carousel && (
-        <aside className={`${PANEL} ${place} !overflow-hidden !p-3 ${portrait ? '!top-[39%]' : ''}`}>
+        <aside className={`media-panel ${PANEL} ${place} !overflow-hidden !p-3 ${portrait ? '!top-[39%]' : ''}`}>
           <Carousel key={item.slug} images={item.images} />
         </aside>
       )}
@@ -483,13 +483,13 @@ export function ImagePanel({ item, side }) {
         carousel ? (
           // Small video panel centred under the photo panel (same column as PANEL).
           <div key={src} className={`pointer-events-none fixed top-[calc(66%+14px)] flex w-[28vw] min-w-[260px] justify-center ${place}`}>
-            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-3xl border border-slate-200 bg-white/80 p-3 shadow-xl shadow-slate-400/30 backdrop-blur-md">
-              <video src={src} controls playsInline preload="metadata" className="aspect-video w-full rounded-2xl bg-black" />
+            <div className="pointer-events-auto w-[16vw] min-w-[220px] rounded-md border border-rule bg-paper/92 p-3">
+              <video src={src} controls playsInline preload="metadata" className="aspect-video w-full rounded-md bg-black" />
             </div>
           </div>
         ) : (
-          <aside key={src} className={`${PANEL} ${place} !overflow-hidden !p-3`}>
-            <video src={src} controls playsInline preload="metadata" className="h-full w-full rounded-2xl bg-black" />
+          <aside key={src} className={`media-panel ${PANEL} ${place} !overflow-hidden !p-3`}>
+            <video src={src} controls playsInline preload="metadata" className="h-full w-full rounded-md bg-black" />
           </aside>
         ),
       )}
