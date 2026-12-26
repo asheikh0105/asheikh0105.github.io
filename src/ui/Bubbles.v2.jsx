@@ -81,6 +81,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
         style={{ animationDelay: `${index * 45}ms` }}
       >
         <span
+          data-solid
           style={{ width, height }}
           className={`flex items-center justify-center overflow-hidden rounded-md border border-ink/40 transition duration-200 group-hover:scale-105 group-hover:border-blue ${face}`}
         >
@@ -98,6 +99,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
           )}
         </span>
         <span
+          data-solid
           className={`absolute left-1/2 top-full mt-3 line-clamp-2 w-max -translate-x-1/2 pb-1 text-center font-mono leading-snug transition-colors duration-1000 ${dark ? 'text-slate-100' : 'text-slate-800'} ${
             small ? '!mt-2 max-w-[10.5rem] text-xs' : large ? 'max-w-[16rem] text-lg' : 'max-w-[13rem] text-sm'
           }`}

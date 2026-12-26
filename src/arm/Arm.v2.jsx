@@ -10,7 +10,9 @@ import {
   SHOULDER_Y,
   isCollisionFree,
   solveSafe,
+  solveToward,
 } from './kinematics.v2.js'
+import { intrusion, solidRects } from './avoid.v2.js'
 import { buildForkedLink } from './link2.v2.js'
 
 // World placement of the arm base and the plane the cursor is projected onto.
@@ -27,9 +29,9 @@ const ARM_SCALE = 0.85
 const CAMERA = { position: [0, 0.4, 12.5 / ARM_SCALE], fov: 34 }
 const PLINTH_RADIUS = 1.7 // front edge of the base, used to find its lowest screen pixel
 const CURSOR_PLANE_Z = 1.0
-// The tip never goes all the way to the cursor: it stops CURSOR_OFFSET short, on
-// the line from the shoulder to the cursor, so the arm stays out of the bubbles.
-const CURSOR_OFFSET = 1.5
+// Small gap so the gripper fingers end at the cursor rather than past it. Staying
+// out of the bubbles is handled separately (avoid.v2.js).
+const CURSOR_OFFSET = 0.35
 const MIN_REACH = 1.5 // never pull the target closer to the shoulder than this
 const TWIRL_RATE = 9 // damping of the click twirl (higher = snappier)
 
@@ -476,7 +478,7 @@ function DiscoBall({ active }) {
   )
 }
 
-function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
+function ArmRig({ paused, pointer, dancing, margin }) {
   const yawRef = useRef()
   const j1 = useRef()
   const j2 = useRef()
@@ -485,6 +487,7 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
   const gripRef = useRef()
   const cfg = useRef(null)
   const lastSafe = useRef(REST_TARGET.clone())
+  const cursor = useRef(new THREE.Vector3())
   const twirl = useRef({ angle: 0, target: 0, handled: 0 })
   const dance = useRef({ t: 0, blend: 0, beat: -1 })
   const danceTip = useRef(new THREE.Vector3())
@@ -510,7 +513,7 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
     }
   }, [])
 
-  useFrame(({ camera, size }, dt) => {
+  useFrame(({ camera, size, gl }, dt) => {
     placeBase(size.height, margin, camera.position.z)
     groupRef.current.position.copy(BASE)
     if (paused) return
@@ -525,12 +528,11 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
       const planeZ = BASE.z + CURSOR_PLANE_Z
       const k = (planeZ - camera.position.z) / ray.z
       desired.copy(camera.position).addScaledVector(ray, k).sub(BASE)
-      // Pull the target back toward the shoulder by CURSOR_OFFSET (plain offset, no collision logic).
+      cursor.current.copy(desired) // what the gripper points at
+      // Pull the target back toward the shoulder by CURSOR_OFFSET.
       const shoulder = new THREE.Vector3(0, SHOULDER_Y, 0)
       const toCursor = desired.clone().sub(shoulder)
-      // Over the dance button the offset is dropped: the arm reaches all the way to the cursor.
-      const offset = fullReach ? 0 : CURSOR_OFFSET
-      const reach = Math.max(toCursor.length() - offset, MIN_REACH)
+      const reach = Math.max(toCursor.length() - CURSOR_OFFSET, MIN_REACH)
       desired.copy(shoulder).addScaledVector(toCursor.normalize(), reach)
       desired.y = Math.max(desired.y, MIN_TARGET_Y) // keep the target out of the floor
     } else {
@@ -559,7 +561,13 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
 
     // 2. Target -> joint configuration. solveSafe walks from the last reachable
     //    target toward the cursor and stops at the farthest collision-free point.
-    const solved = solveSafe(desired, lastSafe.current, cfg.current)
+    //    Outside dance mode the pose must also stay clear of the bubbles.
+    const avoiding = d.blend <= 0.001
+    const view = avoiding ? { rects: solidRects(gl.domElement, size), camera, size, base: BASE, extVisual: EXT_VISUAL } : null
+    const depth = (config) => (view ? intrusion(config, view) : 0)
+    const solved =
+      (view && solveToward(desired, cfg.current, (config) => depth(config) === 0, p.seen ? cursor.current : desired)) ||
+      solveSafe(desired, lastSafe.current, cfg.current)
     const goal = solved?.config
     if (solved) {
       lastSafe.current.copy(solved.target)
@@ -579,18 +587,31 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
         q3: damp(c.q3, goal.q3, 7, step),
         ext: damp(c.ext, goal.ext, 6, step),
       }
-      for (const f of [1, 0.5, 0.25, 0.1]) {
-        const trial = {
-          yaw: c.yaw + (next.yaw - c.yaw) * f,
-          q1: c.q1 + (next.q1 - c.q1) * f,
-          q2: c.q2 + (next.q2 - c.q2) * f,
-          q3: c.q3 + (next.q3 - c.q3) * f,
-          ext: c.ext + (next.ext - c.ext) * f,
+      // A step may never push deeper into a bubble. If the direct way would,
+      // tuck in toward the shoulder first and go round.
+      const now = depth(c)
+      const step2 = (to) => {
+        for (const f of [1, 0.5, 0.25, 0.1]) {
+          const trial = {
+            yaw: c.yaw + (to.yaw - c.yaw) * f,
+            q1: c.q1 + (to.q1 - c.q1) * f,
+            q2: c.q2 + (to.q2 - c.q2) * f,
+            q3: c.q3 + (to.q3 - c.q3) * f,
+            ext: c.ext + (to.ext - c.ext) * f,
+          }
+          if (isCollisionFree(trial) && depth(trial) <= now) {
+            Object.assign(c, trial)
+            return true
+          }
         }
-        if (isCollisionFree(trial)) {
-          Object.assign(c, trial)
-          break
-        }
+        return false
+      }
+      if (!step2(next)) {
+        const k = 1 - Math.exp(-7 * step)
+        const tuck = { yaw: c.yaw + dyaw * k, q1: c.q1 + (1.9 - c.q1) * k, q2: c.q2 + (-2.4 - c.q2) * k, q3: c.q3 * (1 - k), ext: c.ext * (1 - k) }
+        // Tuck while turning, else tuck first and turn afterwards. Only when a bubble
+        // has appeared around the arm (now > 0) may it head for the goal regardless.
+        if (!step2(tuck) && !step2({ ...tuck, yaw: c.yaw }) && now > 0 && isCollisionFree(next)) Object.assign(c, next)
       }
     }
 
@@ -694,7 +715,7 @@ function ArmRig({ paused, pointer, dancing, fullReach, margin }) {
   )
 }
 
-export default function Arm({ paused = false, dancing = false, fullReach = false, zoom = ARM_SCALE, margin = 48 }) {
+export default function Arm({ paused = false, dancing = false, zoom = ARM_SCALE, margin = 48 }) {
   // Normalised cursor position (-1..1); a ref so mouse moves never re-render React.
   const pointer = useRef({ x: 0, y: 0, seen: false, lastMove: 0, clicks: 0 })
 
@@ -742,7 +763,7 @@ export default function Arm({ paused = false, dancing = false, fullReach = false
         <Lightformer form="rect" target intensity={0.9} position={[0, -6, 3]} scale={[20, 6, 1]} />
         <Lightformer form="rect" target intensity={1.0} position={[0, 3, -9]} scale={[18, 8, 1]} />
       </Environment>
-      <ArmRig paused={paused} pointer={pointer} dancing={dancing} fullReach={fullReach} margin={margin} />
+      <ArmRig paused={paused} pointer={pointer} dancing={dancing} margin={margin} />
       <DiscoBall active={dancing} />
     </Canvas>
   )

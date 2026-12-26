@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Arm from './arm/Arm.v2.jsx'
 import { hasSmallVideo, homeBubbles, sections, terminals } from './ui/content.v2.js'
 import { BACK_SLOT, MORE_SLOT, NAV_SCALE, RECT_H, RECT_W, RING_ITEMS_PER_PAGE, nominalPx, ringLayout } from './ui/layout.v2.js'
@@ -92,14 +92,10 @@ function App() {
   const [view, setView] = useState(HOME)
 
   // Dance mode (button on the home page): the arm dances, a disco ball drops and a
-  // soft colour wash plays. fullReach drops the cursor offset while hovering the button.
+  // soft colour wash plays.
   const [dancing, setDancing] = useState(false)
-  const [overDance, setOverDance] = useState(false)
   // Leaving the home page (via a bubble) stops the dance.
-  const leaveHome = () => {
-    setDancing(false)
-    setOverDance(false)
-  }
+  const leaveHome = () => setDancing(false)
 
   // Bubble sizes and positions are fitted to the window (see layout.v2.js).
   const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -137,22 +133,7 @@ function App() {
   const fit = Math.min(win.w / stage.w, win.h / stage.h)
   const ring = tall ? tallRing : wideRing
 
-  // Touch screens can't hover, so a tap on Dance mode makes the arm lunge first.
-  const [lunge, setLunge] = useState(false)
-  const lungeTimer = useRef(null)
-  const toggleDance = () => {
-    clearTimeout(lungeTimer.current)
-    if (dancing || !window.matchMedia('(hover: none)').matches) {
-      setLunge(false)
-      setDancing((d) => !d)
-      return
-    }
-    setLunge(true)
-    lungeTimer.current = setTimeout(() => {
-      setLunge(false)
-      setDancing(true)
-    }, 800)
-  }
+  const toggleDance = () => setDancing((d) => !d)
   const openRing = (section) => {
     leaveHome()
     setView({ name: 'ring', section, page: 0 })
@@ -236,14 +217,16 @@ function App() {
         style={{ width: stage.w, height: stage.h, transform: `translate(-50%, -50%) scale(${fit})` }}
       >
         <div className="absolute inset-0 z-0">
-          <Arm key={tall ? 'tall' : 'wide'} zoom={stage.zoom} margin={stage.margin} dancing={dancing} fullReach={(overDance || lunge) && view.name === 'home'} />
+          <Arm key={tall ? 'tall' : 'wide'} zoom={stage.zoom} margin={stage.margin} dancing={dancing} />
         </div>
 
         <div className="pointer-events-none absolute inset-0 z-10">
+          {view.name === 'home' && (
           <header className={`pointer-events-auto absolute ${tall ? 'left-4 top-4' : 'left-12 top-12'}`}>
             <h1 className={`font-mono font-medium tracking-tight transition-colors duration-1000 ${tall ? 'text-2xl' : 'text-3xl'} ${dancing ? 'text-slate-100' : 'text-ink'}`}>Aamir Sheikh</h1>
             <p className={`mt-1 transition-colors duration-1000 ${tall ? 'text-xs' : 'text-base'} ${dancing ? 'text-slate-300' : 'text-slate-600'}`}>Mechanical engineering and robotics, Boston University</p>
           </header>
+          )}
 
           <div key={viewKey} className="absolute inset-0">
             {bubbles}
@@ -254,8 +237,7 @@ function App() {
             <button
               type="button"
               onClick={toggleDance}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setOverDance(true)}
-              onPointerLeave={() => setOverDance(false)}
+              data-solid
               aria-pressed={dancing}
               style={{ left: dance.x - dance.w / 2, top: dance.y - dance.h / 2, width: dance.w, height: dance.h }}
               className={`pointer-events-auto absolute flex flex-col items-center justify-center gap-1 rounded-md border text-center font-mono text-sm transition duration-500 ${

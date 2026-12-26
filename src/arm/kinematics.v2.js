@@ -163,7 +163,7 @@ const EXT_GRID = Array.from({ length: 6 }, (_, i) => (EXT_MAX * i) / 5)
  *  3. Two-link IK places the wrist, q3 matches phi, and the first candidate
  *     that passes isCollisionFree wins.
  */
-export function inverseKinematics(target, hint) {
+export function inverseKinematics(target, hint, accept, aim, maxAimError = Infinity) {
   const yaw = Math.atan2(-target.z, target.x)
   const r = Math.hypot(target.x, target.z)
   const h = target.y - SHOULDER_Y
@@ -177,7 +177,16 @@ export function inverseKinematics(target, hint) {
   for (const phi of PHI_GRID) {
     for (const ext of EXT_GRID) {
       const cost = Math.abs(phi - phiRef) + 0.3 * Math.abs(phi - phi0) + 2 * Math.abs(ext - extRef)
-      candidates.push({ phi, ext, cost })
+      if (!aim) {
+        candidates.push({ phi, ext, cost })
+        continue
+      }
+      // Prefer the gripper pointing from its wrist straight at `aim`.
+      const wx = r - (L3 + TOOL + ext) * Math.cos(phi)
+      const wy = h - (L3 + TOOL + ext) * Math.sin(phi)
+      const off = Math.atan2(aim.y - SHOULDER_Y - wy, Math.hypot(aim.x, aim.z) - wx) - phi
+      const error = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))
+      if (error <= maxAimError) candidates.push({ phi, ext, cost: 3 * error + 0.3 * Math.abs(phi - phiRef) + 2 * Math.abs(ext - extRef) })
     }
   }
   candidates.sort((a, b) => a.cost - b.cost)
@@ -194,7 +203,7 @@ export function inverseKinematics(target, hint) {
     const sol = twoLink(wx, wy)
     if (!sol) continue
     const config = { yaw, q1: sol.q1, q2: sol.q2, q3: phi - sol.q1 - sol.q2, ext }
-    if (isCollisionFree(config)) return config
+    if (isCollisionFree(config) && (!accept || accept(config))) return config
   }
   return null
 }
@@ -232,4 +241,38 @@ export function solveSafe(desired, lastSafe, prevConfig) {
     }
   }
   return { config: best, target: bestTarget }
+}
+
+/**
+ * Follow `desired` without breaking `accept`: the farthest point on the line from
+ * the shoulder to `desired` that has an acceptable pose, so the arm keeps
+ * pointing at the cursor and just stops short. Null if no point on the line works.
+ */
+export function solveToward(desired, prevConfig, accept, aim = desired) {
+  const hint = poseHint(prevConfig)
+  const shoulder = new THREE.Vector3(0, SHOULDER_Y, 0)
+  const line = desired.clone().sub(shoulder)
+  const far = Math.min(line.length(), L1 + L2 + L3 + TOOL + EXT_MAX)
+  line.normalize()
+  const at = (d) => shoulder.clone().addScaledVector(line, d)
+  const STEP = 0.2
+  // First insist that the gripper points at the cursor; relax only if nothing can.
+  for (const maxError of [0.08, 0.3, Infinity]) for (let d = far; d > 0.9; d -= STEP) {
+    let config = inverseKinematics(at(d), hint, accept, aim, maxError)
+    if (!config) continue
+    let best = { config, target: at(d) }
+    // Refine between this distance and the blocked one just beyond it.
+    let lo = d
+    let hi = Math.min(far, d + STEP)
+    for (let i = 0; i < 4 && hi - lo > 0.01; i += 1) {
+      const mid = (lo + hi) / 2
+      config = inverseKinematics(at(mid), hint, accept, aim, maxError)
+      if (config) {
+        lo = mid
+        best = { config, target: at(mid) }
+      } else hi = mid
+    }
+    return best
+  }
+  return null
 }
