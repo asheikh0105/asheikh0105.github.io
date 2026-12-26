@@ -20,7 +20,7 @@ export function solidRects(canvas, size) {
 const point = new THREE.Vector3()
 
 /** Total depth (px) by which the drawn arm intrudes on the boxes; 0 = clear. */
-export function intrusion(config, { rects, camera, size, base, extVisual }) {
+export function intrusion(config, { rects, camera, size, base, extVisual }, any = false) {
   if (rects.length === 0) return 0
   const { link1, link2, link3, rod } = armBodies(config)
   const wrist = link3.a
@@ -55,7 +55,10 @@ export function intrusion(config, { rects, camera, size, base, extVisual }) {
         const dx = Math.max(b.x1 - sx, 0, sx - b.x2)
         const dy = Math.max(b.y1 - sy, 0, sy - b.y2)
         const d = Math.hypot(dx, dy)
-        if (d < r) total += r - d
+        if (d < r) {
+          total += r - d
+          if (any) return total // a yes/no answer is enough
+        }
       }
     }
   }

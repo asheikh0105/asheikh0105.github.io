@@ -10,8 +10,8 @@ import {
   SHOULDER_Y,
   isCollisionFree,
   solveSafe,
-  solveToward,
 } from './kinematics.v2.js'
+import { chooseGoal, follow, pathClear } from './plan.v2.js'
 import { intrusion, solidRects } from './avoid.v2.js'
 import { buildForkedLink } from './link2.v2.js'
 
@@ -488,6 +488,7 @@ function ArmRig({ paused, pointer, dancing, margin }) {
   const cfg = useRef(null)
   const lastSafe = useRef(REST_TARGET.clone())
   const cursor = useRef(new THREE.Vector3())
+  const planner = useRef({ key: '', goal: null, folding: false, wait: 0 })
   const twirl = useRef({ angle: 0, target: 0, handled: 0 })
   const dance = useRef({ t: 0, blend: 0, beat: -1 })
   const danceTip = useRef(new THREE.Vector3())
@@ -561,57 +562,58 @@ function ArmRig({ paused, pointer, dancing, margin }) {
 
     // 2. Target -> joint configuration. solveSafe walks from the last reachable
     //    target toward the cursor and stops at the farthest collision-free point.
-    //    Outside dance mode the pose must also stay clear of the bubbles.
-    const avoiding = d.blend <= 0.001
-    const view = avoiding ? { rects: solidRects(gl.domElement, size), camera, size, base: BASE, extVisual: EXT_VISUAL } : null
-    const depth = (config) => (view ? intrusion(config, view) : 0)
-    const solved =
-      (view && solveToward(desired, cfg.current, (config) => depth(config) === 0, p.seen ? cursor.current : desired)) ||
-      solveSafe(desired, lastSafe.current, cfg.current)
-    const goal = solved?.config
-    if (solved) {
-      lastSafe.current.copy(solved.target)
-    }
-
-    // 3. Ease toward the solution; yaw takes the short way around. The step is
-    //    shortened if the intermediate pose would hit something (anticipation).
-    const c = (cfg.current ??= goal ? { ...goal } : null)
+    const c = (cfg.current ??= solveSafe(desired, lastSafe.current, null)?.config)
     if (!c) return
-    if (goal) {
-      let dyaw = goal.yaw - c.yaw
-      dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw))
-      const next = {
-        yaw: c.yaw + dyaw * (1 - Math.exp(-6 * step)),
-        q1: damp(c.q1, goal.q1, 7, step),
-        q2: damp(c.q2, goal.q2, 7, step),
-        q3: damp(c.q3, goal.q3, 7, step),
-        ext: damp(c.ext, goal.ext, 6, step),
+    const plan = planner.current
+
+    if (d.blend <= 0.001 && p.seen) {
+      // 2a. Following the cursor: keep off the bubbles (plan.v2.js). The goal is
+      //     only reconsidered when the cursor or the bubbles actually change.
+      const rects = solidRects(gl.domElement, size)
+      const view = { rects, camera, size, base: BASE, extVisual: EXT_VISUAL }
+      const clear = (config) => intrusion(config, view, true) === 0
+      const key = [p.x, p.y, size.width, size.height, ...rects.flatMap((b) => [b.x1, b.y1, b.x2, b.y2].map((v) => Math.round(v / 4)))].join()
+      // Replanning is capped at 20 a second; the last change is never dropped.
+      plan.wait -= dt
+      if (key !== plan.key && plan.wait <= 0) {
+        plan.wait = 0.05
+        plan.key = key
+        const goal = chooseGoal(cursor.current, plan.goal, clear, CURSOR_OFFSET)
+        if (goal) {
+          plan.goal = goal
+          plan.folding = !pathClear(c, goal, clear)
+        }
       }
-      // A step may never push deeper into a bubble. If the direct way would,
-      // tuck in toward the shoulder first and go round.
-      const now = depth(c)
-      const step2 = (to) => {
+      if (plan.goal) follow(c, plan, clear, step)
+    } else {
+      // 2b. Dance mode (or no cursor yet): ease toward the plain IK solution.
+      plan.key = ''
+      plan.goal = null
+      const solved = solveSafe(desired, lastSafe.current, c)
+      if (solved) {
+        lastSafe.current.copy(solved.target)
+        const goal = solved.config
+        const dyaw = Math.atan2(Math.sin(goal.yaw - c.yaw), Math.cos(goal.yaw - c.yaw))
+        const next = {
+          yaw: c.yaw + dyaw * (1 - Math.exp(-6 * step)),
+          q1: damp(c.q1, goal.q1, 7, step),
+          q2: damp(c.q2, goal.q2, 7, step),
+          q3: damp(c.q3, goal.q3, 7, step),
+          ext: damp(c.ext, goal.ext, 6, step),
+        }
         for (const f of [1, 0.5, 0.25, 0.1]) {
           const trial = {
-            yaw: c.yaw + (to.yaw - c.yaw) * f,
-            q1: c.q1 + (to.q1 - c.q1) * f,
-            q2: c.q2 + (to.q2 - c.q2) * f,
-            q3: c.q3 + (to.q3 - c.q3) * f,
-            ext: c.ext + (to.ext - c.ext) * f,
+            yaw: c.yaw + (next.yaw - c.yaw) * f,
+            q1: c.q1 + (next.q1 - c.q1) * f,
+            q2: c.q2 + (next.q2 - c.q2) * f,
+            q3: c.q3 + (next.q3 - c.q3) * f,
+            ext: c.ext + (next.ext - c.ext) * f,
           }
-          if (isCollisionFree(trial) && depth(trial) <= now) {
+          if (isCollisionFree(trial)) {
             Object.assign(c, trial)
-            return true
+            break
           }
         }
-        return false
-      }
-      if (!step2(next)) {
-        const k = 1 - Math.exp(-7 * step)
-        const tuck = { yaw: c.yaw + dyaw * k, q1: c.q1 + (1.9 - c.q1) * k, q2: c.q2 + (-2.4 - c.q2) * k, q3: c.q3 * (1 - k), ext: c.ext * (1 - k) }
-        // Tuck while turning, else tuck first and turn afterwards. Only when a bubble
-        // has appeared around the arm (now > 0) may it head for the goal regardless.
-        if (!step2(tuck) && !step2({ ...tuck, yaw: c.yaw }) && now > 0 && isCollisionFree(next)) Object.assign(c, next)
       }
     }
 
