@@ -36,5 +36,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # Pages also runs its own branch build on each push, which publishes raw source.
+      # Wait so that this deployment lands last. Remove once Settings > Pages > Source is GitHub Actions.
+      - run: sleep 90
       - id: deploy
         uses: actions/deploy-pages@v4
