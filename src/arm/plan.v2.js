@@ -9,6 +9,7 @@ const PHI = Array.from({ length: 41 }, (_, i) => -1.6 + 0.08 * i)
 const EXTS = [0, EXT_MAX / 2, EXT_MAX]
 const KEEP_MARGIN = 0.45 // a new pose must beat the current one by this much
 const FOLDED = { q1: 1.9, q2: -2.4, q3: 0, ext: 0 }
+const SMALL_MOVE = 0.7 // rad
 const MAX_SPEED = 5 // rad/s for any one joint, so a change of pose reads as a move, not a snap
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -16,9 +17,10 @@ const jointDistance = (a, b) => Math.abs(a.q1 - b.q1) + Math.abs(a.q2 - b.q2) + 
 
 /**
  * Goal pose for a cursor point (base frame). `previous` is the current goal,
- * `clear(config)` says whether a pose is off the bubbles. Null if none is.
+ * `clear(config)` says whether a pose is off the bubbles, `from` is the pose the
+ * arm is in now. Null if nothing is clear.
  */
-export function chooseGoal(cursor, previous, clear, offset) {
+export function chooseGoal(cursor, previous, clear, offset, from) {
   const yaw = Math.atan2(-cursor.z, cursor.x)
   const r = Math.hypot(cursor.x, cursor.z)
   const h = cursor.y - SHOULDER_Y
@@ -55,11 +57,15 @@ export function chooseGoal(cursor, previous, clear, offset) {
     }
   }
   candidates.sort((a, b) => a.score - b.score)
-  const best = candidates.find((c) => isCollisionFree(c.config) && clear(c.config))
+  // The arm must be able to get there, straight or by way of the tuck; otherwise
+  // it would tuck and retry for ever.
+  const free = (config) => isCollisionFree(config) && clear(config)
+  const reachable = (config) => !from || pathClear(from, config, clear) || pathClear({ ...FOLDED, yaw: config.yaw }, config, clear)
+  const best = candidates.find((c) => free(c.config) && reachable(c.config))
 
   if (previous) {
     const kept = { ...previous, yaw }
-    if (isCollisionFree(kept) && clear(kept) && (!best || score(kept) <= best.score + KEEP_MARGIN)) return kept
+    if (free(kept) && reachable(kept) && (!best || score(kept) <= best.score + KEEP_MARGIN)) return kept
   }
   return best?.config ?? null
 }
@@ -74,6 +80,8 @@ const blend = (a, b, t) => ({
 
 /** Whether moving straight from `a` to `b` in joint space stays off the bubbles. */
 export function pathClear(a, b, clear) {
+  // A small adjustment between two clear poses is never worth tucking in for.
+  if (jointDistance(a, b) < SMALL_MOVE && Math.abs(wrap(b.yaw - a.yaw)) < SMALL_MOVE) return true
   for (let i = 1; i <= 12; i += 1) if (!clear(blend(a, b, i / 12))) return false
   return true
 }

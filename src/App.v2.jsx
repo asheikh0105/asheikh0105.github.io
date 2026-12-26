@@ -148,6 +148,7 @@ function App() {
       return (
         <Bubble
           key={bubble.key}
+          group={bubble.key === 'about' ? 'right' : 'left'}
           large={!tall}
           dark={dancing}
           boxPx={boxPx}
@@ -238,6 +239,7 @@ function App() {
               type="button"
               onClick={toggleDance}
               data-solid
+              data-group="right"
               aria-pressed={dancing}
               style={{ left: dance.x - dance.w / 2, top: dance.y - dance.h / 2, width: dance.w, height: dance.h }}
               className={`pointer-events-auto absolute flex flex-col items-center justify-center gap-1 rounded-md border text-center font-mono text-sm transition duration-500 ${

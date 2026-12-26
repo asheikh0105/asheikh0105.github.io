@@ -60,7 +60,7 @@ function Icon({ name }) {
   )
 }
 
-export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, index = 0, large = false, scale = RING_SCALE, thumbZoom, thumbScale, boxPx, dark = false, small = false }) {
+export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, index = 0, large = false, scale = RING_SCALE, thumbZoom, thumbScale, boxPx, dark = false, small = false, group }) {
   const size = sizeFor(scale)
   // boxPx = explicit picture size in px (the tall About Me bubble)
   const width = boxPx ? `${boxPx.w}px` : `calc(${size} * ${RECT_W})`
@@ -73,7 +73,7 @@ export function Bubble({ slot, label, thumb, icon, tone = 'photo', onClick, inde
         : 'bg-white text-ink'
 
   return (
-    <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
+    <div data-group={group} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
       <button
         type="button"
         onClick={onClick}

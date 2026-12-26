@@ -11,10 +11,49 @@ export function solidRects(canvas, size) {
   if (!c.width) return []
   const kx = size.width / c.width
   const ky = size.height / c.height
-  return Array.from(document.querySelectorAll('[data-solid]'), (el) => {
+  const rects = Array.from(document.querySelectorAll('[data-solid]'), (el) => {
     const r = el.getBoundingClientRect()
-    return { x1: (r.left - c.left) * kx, x2: (r.right - c.left) * kx, y1: (r.top - c.top) * ky, y2: (r.bottom - c.top) * ky }
+    return { group: el.closest('[data-group]')?.dataset.group, x1: (r.left - c.left) * kx, x2: (r.right - c.left) * kx, y1: (r.top - c.top) * ky, y2: (r.bottom - c.top) * ky }
   })
+  return groupRects(rects, size)
+}
+
+/**
+ * Elements sharing a data-group become one solid field, so there is no gap
+ * between them for the arm to hunt in. A field that would swallow the arm's
+ * base (the two bottom buttons flanking it on phones) is left as separate parts.
+ */
+export function groupRects(rects, size) {
+  const groups = new Map()
+  const out = []
+  for (const r of rects) {
+    if (!r.group) out.push(r)
+    else groups.set(r.group, [...(groups.get(r.group) ?? []), r])
+  }
+  for (const parts of groups.values()) {
+    const field = {
+      field: true,
+      x1: Math.min(...parts.map((r) => r.x1)),
+      x2: Math.max(...parts.map((r) => r.x2)),
+      y1: Math.min(...parts.map((r) => r.y1)),
+      y2: Math.max(...parts.map((r) => r.y2)),
+    }
+    const overBase = field.x1 < size.width / 2 && field.x2 > size.width / 2 && field.y2 > size.height * 0.7
+    out.push(...(overBase ? parts : [field]))
+  }
+  return out
+}
+
+/**
+ * A cursor inside a field is treated as sitting on the field's inner edge (the
+ * side facing the arm), so the arm's target moves smoothly along that edge.
+ */
+export function outOfFields(x, y, rects, size) {
+  const f = rects.find((r) => r.field && x > r.x1 && x < r.x2 && y > r.y1 && y < r.y2)
+  if (!f) return [x, y]
+  if (f.x2 <= size.width / 2) return [f.x2, y]
+  if (f.x1 >= size.width / 2) return [f.x1, y]
+  return [x, f.y2] // a field across the top: its underside
 }
 
 const point = new THREE.Vector3()

@@ -12,7 +12,7 @@ import {
   solveSafe,
 } from './kinematics.v2.js'
 import { chooseGoal, follow, pathClear } from './plan.v2.js'
-import { intrusion, solidRects } from './avoid.v2.js'
+import { intrusion, outOfFields, solidRects } from './avoid.v2.js'
 import { buildForkedLink } from './link2.v2.js'
 
 // World placement of the arm base and the plane the cursor is projected onto.
@@ -524,8 +524,17 @@ function ArmRig({ paused, pointer, dancing, margin }) {
     //    Before the cursor has moved, or if it leaves the page, the arm simply holds.
     const desired = new THREE.Vector3()
     const p = pointer.current
+    const following = !dancing && p.seen
+    const rects = following ? solidRects(gl.domElement, size) : []
     if (p.seen) {
-      const ray = new THREE.Vector3(p.x, p.y, 0.5).unproject(camera).sub(camera.position).normalize()
+      let nx = p.x
+      let ny = p.y
+      if (following) {
+        const [sx, sy] = outOfFields(((p.x + 1) / 2) * size.width, ((1 - p.y) / 2) * size.height, rects, size)
+        nx = (sx / size.width) * 2 - 1
+        ny = 1 - (sy / size.height) * 2
+      }
+      const ray = new THREE.Vector3(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize()
       const planeZ = BASE.z + CURSOR_PLANE_Z
       const k = (planeZ - camera.position.z) / ray.z
       desired.copy(camera.position).addScaledVector(ray, k).sub(BASE)
@@ -566,19 +575,18 @@ function ArmRig({ paused, pointer, dancing, margin }) {
     if (!c) return
     const plan = planner.current
 
-    if (d.blend <= 0.001 && p.seen) {
+    if (d.blend <= 0.001 && following) {
       // 2a. Following the cursor: keep off the bubbles (plan.v2.js). The goal is
       //     only reconsidered when the cursor or the bubbles actually change.
-      const rects = solidRects(gl.domElement, size)
       const view = { rects, camera, size, base: BASE, extVisual: EXT_VISUAL }
       const clear = (config) => intrusion(config, view, true) === 0
-      const key = [p.x, p.y, size.width, size.height, ...rects.flatMap((b) => [b.x1, b.y1, b.x2, b.y2].map((v) => Math.round(v / 4)))].join()
+      const key = [cursor.current.x.toFixed(2), cursor.current.y.toFixed(2), size.width, size.height, ...rects.flatMap((b) => [b.x1, b.y1, b.x2, b.y2].map((v) => Math.round(v / 4)))].join()
       // Replanning is capped at 20 a second; the last change is never dropped.
       plan.wait -= dt
       if (key !== plan.key && plan.wait <= 0) {
         plan.wait = 0.05
         plan.key = key
-        const goal = chooseGoal(cursor.current, plan.goal, clear, CURSOR_OFFSET)
+        const goal = chooseGoal(cursor.current, plan.goal, clear, CURSOR_OFFSET, c)
         if (goal) {
           plan.goal = goal
           plan.folding = !pathClear(c, goal, clear)
