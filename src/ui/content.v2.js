@@ -72,6 +72,8 @@ const CAROUSEL_HIDE = {
 const VIDEO_FIRST = new Set(['obstacle-course-navigator'])
 const TITLES = {
   'clawd-wirelessly-controlled-3-5-dof-mechanism': "CLAW'D - the wireless claw machine game",
+  'linear-motor-control-soft-robotic-actuators': 'Soft Actuator Motor Control',
+  'analysis-2nd-order-system-linear-potentiometer': '2nd-Order System Analysis',
 }
 const withMedia = (p) => {
   const m = media[p.slug]
