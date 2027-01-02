@@ -3,6 +3,17 @@
 //   paragraphs  body text; "**Heading**" at the start of a paragraph renders bold
 //   reportTitle label for the report card (a PDF in photo_vid_uploads/<slug>/)
 export const descriptions = {
+  'lumen': {
+    subtitle: '',
+    reportTitle: '',
+    paragraphs: [
+      "Lumen is a low-cost proof of concept for making a rectal exam measurable. The exam is used to check for tumor regrowth, but it relies on touch and leaves no record. Our robot advances a probe along a lumen and rotates it, presses the wall with a small dome tip, and turns force against depth into a stiffness map. My team built it in my Medical Robotics class.",
+      "**My role**\nI was the hardware lead. I chose the sensors and mechanisms, led fabrication and assembly, and designed the hardware around our homing and probing sequences. A teammate wrote the software.",
+      "**How it works**\nA lead screw advances the probe over 150 mm, a geared stepper rotates it, and a servo drives a rack and pinion that pushes the tip into the wall. A magnetic encoder measures how far the tip has pressed and a load cell measures the force. The base, mounts, gears and head are 3D printed.",
+      "**Results**\nOn a foam-lined pipe with hidden inclusions, the physical prototype found 11 of 12 with no false alarms. It is a student prototype built at about twice anatomical scale, not a medical device.",
+      "Engineering skills: mechanism design, sensor selection, 3D printing, fabrication and assembly.",
+    ],
+  },
   'coil-winder': {
     subtitle: '',
     paragraphs: [

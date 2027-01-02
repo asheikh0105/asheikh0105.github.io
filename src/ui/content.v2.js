@@ -30,6 +30,7 @@ const harvestedProjects = content.projects.map((p) => ({
 
 // Projects that were not on the old site. Content to be filled in.
 const newProjects = [
+  { slug: 'lumen', title: 'Lumen Palpation Robot', subtitle: '', paragraphs: [], images: [] },
   {
     slug: 'self-steering-tricycle',
     title: 'Self-Steering Tricycle',
@@ -42,6 +43,7 @@ const newProjects = [
 // Menu order (6 per page). Page 1 ends with the tricycle; the Bar Balancing Car
 // starts page 2. Anything not listed keeps its content.json order after these.
 const PROJECT_ORDER = [
+  'lumen',
   'lqr-inverted-pendulum-balancer',
   'clawd-wirelessly-controlled-3-5-dof-mechanism',
   'self-steering-tricycle',
@@ -83,6 +85,9 @@ const withMedia = (p) => {
   // Cards under the text: PDF reports from the upload folder, then the GitHub repo.
   const repo = githubRepos[p.slug]
   const links = [
+    ...(p.slug === 'lumen' ? [
+      { kind: 'github', url: 'https://github.com/VincentBrunn/Lumen', title: 'View on GitHub', sub: 'VincentBrunn/Lumen' },
+    ] : []),
     ...(m?.reports ?? []).map((url) => ({ kind: 'pdf', url, title: d?.reportTitle ?? 'Project report', sub: 'PDF · opens in a new tab' })),
     ...(repo ? [{ kind: 'github', url: `https://github.com/asheikh0105/${repo}`, title: 'View on GitHub', sub: `asheikh0105/${repo}` }] : []),
   ]

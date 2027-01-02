@@ -251,5 +251,19 @@
     ],
     "videos": [],
     "reports": []
+  },
+  "lumen": {
+    "thumb": "/media/lumen/t.jpg",
+    "images": [
+      "/media/lumen/p0.jpg",
+      "/media/lumen/p1.jpg",
+      "/media/lumen/p2.jpg",
+      "/media/lumen/p3.jpg",
+      "/media/lumen/p4.png"
+    ],
+    "videos": [
+      "/media/lumen/v0.mp4"
+    ],
+    "reports": []
   }
 }
