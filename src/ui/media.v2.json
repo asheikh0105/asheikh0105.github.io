@@ -259,11 +259,15 @@
       "/media/lumen/p1.jpg",
       "/media/lumen/p2.jpg",
       "/media/lumen/p3.jpg",
-      "/media/lumen/p4.png"
+      "/media/lumen/p4.png",
+      "/media/lumen/p5.jpg",
+      "/media/lumen/p6.jpg"
     ],
     "videos": [
       "/media/lumen/v0.mp4"
     ],
-    "reports": []
+    "reports": [
+      "/media/lumen/r0.pdf"
+    ]
   }
 }

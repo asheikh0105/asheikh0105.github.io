@@ -30,7 +30,7 @@ const harvestedProjects = content.projects.map((p) => ({
 
 // Projects that were not on the old site. Content to be filled in.
 const newProjects = [
-  { slug: 'lumen', title: 'Lumen Palpation Robot', subtitle: '', paragraphs: [], images: [] },
+  { slug: 'lumen', title: 'Lumen - the robotic palpation probe', subtitle: '', paragraphs: [], images: [] },
   {
     slug: 'self-steering-tricycle',
     title: 'Self-Steering Tricycle',
@@ -44,9 +44,9 @@ const newProjects = [
 // starts page 2. Anything not listed keeps its content.json order after these.
 const PROJECT_ORDER = [
   'lumen',
+  'self-steering-tricycle',
   'lqr-inverted-pendulum-balancer',
   'clawd-wirelessly-controlled-3-5-dof-mechanism',
-  'self-steering-tricycle',
   'analysis-2nd-order-system-linear-potentiometer',
   'coil-winder',
   'linear-motor-control-soft-robotic-actuators',
